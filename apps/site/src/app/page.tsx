@@ -50,13 +50,13 @@ export default function Home() {
       <BaseRippleExample
         title="Slow Trail"
         description="Longer duration and custom data attributes on each span."
-        className="[&>.base-ripple]:[transition-duration:2s] [&>.base-ripple]:[animation-duration:2s]"
+        className="[&>.base-ripple]:duration-[2s] [&>.base-ripple]:[animation-duration:2s]"
         rippleOptions={{ attributes: { "data-custom": "base-ripple" } }}
       />
       <BaseRippleExample
         title="Sharp Timing"
         description="Custom cubic-bezier easing makes the ripple feel snappier."
-        className="[&>.base-ripple]:[transition-timing-function:cubic-bezier(0,1,1,0)] [&>.base-ripple]:[animation-timing-function:cubic-bezier(0,1,1,0)]"
+        className="[&>.base-ripple]:ease-[cubic-bezier(0,1,1,0)] [&>.base-ripple]:[animation-timing-function:cubic-bezier(0,1,1,0)]"
       />
       <BaseRippleExample
         title="Square Ripple"
@@ -66,7 +66,7 @@ export default function Home() {
       <BaseRippleExample
         title="Color Pop"
         description="Bold red ink for contrast while keeping the same behavior."
-        className="[&>.base-ripple]:[background-color:rgba(59,130,246,.5)]"
+        className="[&>.base-ripple]:bg-[rgba(59,130,246,.5)]"
       />
       <BaseRippleExample>
         <BaseRippleExample
@@ -79,7 +79,7 @@ export default function Home() {
       <BaseRippleExample
         title="Light Mode"
         description="Light surface with darker ripple for a softer contrast."
-        className="bg-gray-500 [&>.base-ripple]:[background-color:rgba(0,0,0,.15)]"
+        className="bg-gray-500 [&>.base-ripple]:bg-[rgba(0,0,0,.15)]"
       />
       <BaseRippleExample
         title="View Source"
@@ -92,16 +92,19 @@ export default function Home() {
   );
 }
 
+type BaseRippleExampleProps = { description?: string } & (
+  | ComponentProps<typeof BaseRipple<"button">>
+  | (ComponentProps<typeof BaseRipple<"div">> & { as: "div" })
+  | (ComponentProps<typeof BaseRipple<"a">> & { as: "a" })
+);
+
 function BaseRippleExample({
   title,
   description,
   children,
-  className,
+  className = "",
   ...restProps
-}: {
-  title?: string;
-  description?: string;
-} & ComponentProps<typeof BaseRipple>) {
+}: BaseRippleExampleProps) {
   return (
     <BaseRipple
       className={(
