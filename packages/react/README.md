@@ -46,6 +46,8 @@ names. Here is the default `styles.css` you can copy and customize:
 .base-ripple-container {
   position: relative;
   overflow: hidden;
+  /* Keep transformed ripples inside the rounded clip in older WebKit. */
+  isolation: isolate;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
@@ -61,23 +63,29 @@ names. Here is the default `styles.css` you can copy and customize:
   will-change: transform, opacity;
 
   background-color: rgba(255, 255, 255, 0.2); /* fallback */
-  background-color: color-mix(in srgb, currentColor 20%, transparent);
+}
+
+/* Keep CSS optimizers from replacing the translucent fallback with currentColor. */
+@supports (
+  background-color: color-mix(in srgb, currentColor 20%, transparent)
+) {
+  .base-ripple {
+    background-color: color-mix(in srgb, currentColor 20%, transparent);
+  }
 }
 
 @keyframes baseRipple {
   from {
-    transform: translate3d(
+    transform: translate(
         calc(var(--base-ripple-keyframes-from-x) - 50%),
-        calc(var(--base-ripple-keyframes-from-y) - 50%),
-        0
+        calc(var(--base-ripple-keyframes-from-y) - 50%)
       )
       scale(0);
   }
   to {
-    transform: translate3d(
+    transform: translate(
         calc(var(--base-ripple-keyframes-to-x) - 50%),
-        calc(var(--base-ripple-keyframes-to-y) - 50%),
-        0
+        calc(var(--base-ripple-keyframes-to-y) - 50%)
       )
       scale(1);
   }
