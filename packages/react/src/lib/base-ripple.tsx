@@ -8,11 +8,9 @@ import {
   ForwardedRef,
   forwardRef,
   ReactElement,
-  Ref,
-  RefObject,
-  useCallback,
   useEffect,
-  useRef,
+  useMemo,
+  useState,
 } from "react";
 
 // region TYPES
@@ -54,13 +52,36 @@ function Ripple(
   }: PolymorphicComponentProps<ElementType, RippleProps>,
   ref: ForwardedRef<unknown>,
 ) {
-  const localRef = useRef(null);
-  const mergedRef = useMergedRefs(ref, localRef);
+  const [container, setContainer] = useState<HTMLElement | null>(null);
+  const mergedRef = useMemo(() => {
+    let cleanup: (() => void) | undefined;
+
+    return (node: HTMLElement | null) => {
+      const ElementConstructor =
+        node?.ownerDocument?.defaultView?.HTMLElement ?? HTMLElement;
+      setContainer(node instanceof ElementConstructor ? node : null);
+      if (typeof ref === "function") {
+        if (node === null && cleanup) {
+          cleanup();
+          cleanup = undefined;
+        } else {
+          const result = ref(node);
+          cleanup = typeof result === "function" ? result : undefined;
+        }
+      } else if (ref) {
+        try {
+          ref.current = node;
+        } catch {
+          // Some consumers pass read-only ref objects.
+        }
+      }
+    };
+  }, [ref]);
 
   useEffect(() => {
-    if (!localRef.current) return;
-    return attachBaseRipple(localRef.current, rippleOptions);
-  }, [serializeOptions(rippleOptions)]);
+    if (!container) return;
+    return attachBaseRipple(container, rippleOptions);
+  }, [container, serializeOptions(rippleOptions)]);
 
   // Keep text as a reconciled child node so React doesn't clear imperative
   // ripple spans when the text changes.
@@ -116,57 +137,22 @@ function joinClassNames(...classNames: unknown[]) {
 }
 
 // endregion MAIN
-// region USE MERGED REFS
-
-type PossibleRef<T> = Ref<T> | undefined;
-
-function setRef<T>(ref: PossibleRef<T>, value: T | null) {
-  if (!ref) return;
-
-  if (typeof ref === "function") {
-    ref(value);
-    return;
-  }
-
-  try {
-    (ref as RefObject<T | null>).current = value;
-  } catch {
-    // in extremely rare cases (e.g. read-only refs), ignore.
-  }
-}
-
-function useMergedRefs<T>(...refs: PossibleRef<T>[]) {
-  const refsRef = useRef(refs);
-
-  useEffect(() => {
-    refsRef.current = refs;
-  }, refs);
-
-  return useCallback((node: T | null) => {
-    for (const ref of refsRef.current) setRef(ref, node);
-  }, []);
-}
-
-// endregion USE MERGED REFS
 // region OTHER UTILITIES
 
-function serializeOptions(options: AttachBaseRippleOptions | undefined) {
-  if (!options) return "";
-
-  const attributes = options.attributes;
-  const serializedAttributes = attributes
-    ? Object.keys(attributes)
-        .sort()
-        .map(
-          (key) =>
-            `${encodeURIComponent(key)}:${encodeURIComponent(attributes[key])}`,
-        )
-        .join("|")
-    : "";
-
-  return `${options.origin ?? ""}__${
-    options.sizeOffset ?? ""
-  }__${options.fadeIn ?? false}__${serializedAttributes}`;
+function serializeOptions({
+  origin = "pointer",
+  sizeOffset = 0,
+  fadeIn = false,
+  attributes = {},
+}: AttachBaseRippleOptions) {
+  return JSON.stringify([
+    origin,
+    sizeOffset,
+    fadeIn,
+    Object.keys(attributes)
+      .sort()
+      .map((key) => [key, attributes[key]]),
+  ]);
 }
 
 // endregion OTHER UTILITIES

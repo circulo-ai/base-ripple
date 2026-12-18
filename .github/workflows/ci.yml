@@ -34,7 +34,7 @@ jobs:
         with:
           bun-version: "latest"
 
-      - run: bun install
+      - run: bun install --frozen-lockfile
 
       # Prepend any command with "nx-cloud record --" to record its logs to Nx Cloud
       - run: bunx nx-cloud record -- bunx nx format:check --base="remotes/origin/main"

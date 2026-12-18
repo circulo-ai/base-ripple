@@ -65,21 +65,16 @@ export default function Home() {
       />
       <BaseRippleExample
         title="Color Pop"
-        description="Bold red ink for contrast while keeping the same behavior."
+        description="A blue ripple against a dark surface."
         className="[&>.base-ripple]:bg-[rgba(59,130,246,.5)]"
       />
-      <BaseRippleExample>
-        <BaseRippleExample
-          title="Nested"
-          className="border border-white"
-          tabIndex={0}
-          as="div"
-        />
+      <BaseRippleExample as="div">
+        <BaseRippleExample title="Nested" className="border border-white" />
       </BaseRippleExample>
       <BaseRippleExample
         title="Light Mode"
         description="Light surface with darker ripple for a softer contrast."
-        className="bg-gray-500 [&>.base-ripple]:bg-[rgba(0,0,0,.15)]"
+        className="bg-gray-300 [&>.base-ripple]:bg-[rgba(0,0,0,.15)] [&>h2]:text-black [&>p]:text-black/75"
       />
       <BaseRippleExample
         title="View Source"

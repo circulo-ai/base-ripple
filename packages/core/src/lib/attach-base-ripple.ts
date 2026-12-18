@@ -9,7 +9,6 @@ export type AttachBaseRippleOptions = {
 
 type RippleKeyframes = {
   from: {
-    size: number;
     x: number;
     y: number;
   };
@@ -30,51 +29,60 @@ type GlobalHandlers = {
 // endregion TYPES
 // region GLOBALS
 
-const globalHandlers = new Set<GlobalHandlers>();
-let globalsInstalled = false;
+const globalHandlersByDocument = new WeakMap<
+  Document,
+  { handlers: Set<GlobalHandlers>; dispose: Dispose }
+>();
 
-function installGlobalListeners() {
-  if (globalsInstalled) return;
-  globalsInstalled = true;
-  addEventListener("blur", onGlobalFadeAll);
-  addEventListener("pagehide", onGlobalFadeAll);
-  addEventListener("beforeunload", onGlobalFadeAll);
+function registerGlobalHandlers(
+  document: Document,
+  handler: GlobalHandlers,
+): Dispose {
+  const view = document.defaultView;
+  if (!view) return () => {};
 
-  addEventListener("pointerup", onGlobalFadeFromPointer, { passive: true });
-  addEventListener("pointercancel", onGlobalFadeFromPointer, { passive: true });
+  let state = globalHandlersByDocument.get(document);
+  if (!state) {
+    const handlers = new Set<GlobalHandlers>();
+    const fadeAll = () => {
+      for (const listener of handlers) listener.fadeAll();
+    };
+    const fadeFromPointer = (event: PointerEvent) => {
+      for (const listener of handlers) listener.fadeFromPointer(event);
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "hidden") fadeAll();
+    };
 
-  document.addEventListener("visibilitychange", onGlobalVisibilityChange);
-}
+    view.addEventListener("blur", fadeAll);
+    view.addEventListener("pagehide", fadeAll);
+    view.addEventListener("beforeunload", fadeAll);
+    view.addEventListener("pointerup", fadeFromPointer, { passive: true });
+    view.addEventListener("pointercancel", fadeFromPointer, { passive: true });
+    document.addEventListener("visibilitychange", onVisibilityChange);
 
-function uninstallGlobalListenersIfIdle() {
-  if (!globalsInstalled || globalHandlers.size > 0) return;
-  globalsInstalled = false;
-  removeEventListener("blur", onGlobalFadeAll);
-  removeEventListener("pagehide", onGlobalFadeAll);
-  removeEventListener("beforeunload", onGlobalFadeAll);
-
-  removeEventListener("pointerup", onGlobalFadeFromPointer);
-  removeEventListener("pointercancel", onGlobalFadeFromPointer);
-
-  document.removeEventListener("visibilitychange", onGlobalVisibilityChange);
-}
-
-function onGlobalFadeAll() {
-  for (const handler of globalHandlers) {
-    handler.fadeAll();
+    state = {
+      handlers,
+      dispose: () => {
+        view.removeEventListener("blur", fadeAll);
+        view.removeEventListener("pagehide", fadeAll);
+        view.removeEventListener("beforeunload", fadeAll);
+        view.removeEventListener("pointerup", fadeFromPointer);
+        view.removeEventListener("pointercancel", fadeFromPointer);
+        document.removeEventListener("visibilitychange", onVisibilityChange);
+      },
+    };
+    globalHandlersByDocument.set(document, state);
   }
-}
 
-function onGlobalFadeFromPointer(event: PointerEvent) {
-  for (const handler of globalHandlers) {
-    handler.fadeFromPointer(event);
-  }
-}
-
-function onGlobalVisibilityChange() {
-  if (document.visibilityState === "hidden") {
-    onGlobalFadeAll();
-  }
+  const { handlers, dispose } = state;
+  handlers.add(handler);
+  return () => {
+    if (handlers.delete(handler) && handlers.size === 0) {
+      dispose();
+      globalHandlersByDocument.delete(document);
+    }
+  };
 }
 
 // endregion GLOBALS
@@ -89,43 +97,41 @@ export function attachBaseRipple(
     attributes,
   }: AttachBaseRippleOptions = {},
 ): Dispose {
+  const { ownerDocument } = container;
+  const view = ownerDocument.defaultView;
+  const mediaQuery = view?.matchMedia?.(REDUCED_MOTION_QUERY);
   const ripples = new Set<HTMLSpanElement>();
   const activePointerRipples = new Map<number, HTMLSpanElement>();
   const activeKeyRipples = new Map<string, HTMLSpanElement>();
   const isPointerOrigin = origin === "pointer";
   let pointerDownInstalled = false;
-  let reducedMotion = prefersReducedMotion();
+  let reducedMotion = mediaQuery?.matches ?? false;
 
   const createRippleKeyframes = (
     containerRect: DOMRect,
-    fromX: number,
-    fromY: number,
-  ): RippleKeyframes => ({
-    from: {
-      size: 0,
-      x: fromX,
-      y: fromY,
-    },
-    to: {
-      size:
-        (isPointerOrigin
-          ? rectBoundingCircleDiameterFromPoint(
-              containerRect.width,
-              containerRect.height,
-              fromX,
-              fromY,
-            )
-          : rectBoundingCircleDiameter(
-              containerRect.width,
-              containerRect.height,
-            )) + sizeOffset,
-      x: isPointerOrigin ? fromX : containerRect.width / 2,
-      y: isPointerOrigin ? fromY : containerRect.height / 2,
-    },
-  });
+    pointerX: number,
+    pointerY: number,
+  ): RippleKeyframes => {
+    const { width, height } = containerRect;
+    const position = {
+      x: isPointerOrigin ? pointerX : width / 2,
+      y: isPointerOrigin ? pointerY : height / 2,
+    };
+    const diameter = isPointerOrigin
+      ? rectBoundingCircleDiameterFromPoint(
+          width,
+          height,
+          position.x,
+          position.y,
+        )
+      : rectBoundingCircleDiameter(width, height);
+
+    return { from: position, to: { ...position, size: diameter + sizeOffset } };
+  };
 
   const createPointerRipple = (event: PointerEvent) => {
     if (event.defaultPrevented) return;
+    if (event.button !== 0 || activePointerRipples.has(event.pointerId)) return;
     if (isDisabled(container)) return;
     if (reducedMotion) return;
 
@@ -136,12 +142,12 @@ export function attachBaseRipple(
       event.clientY - containerRect.y,
     );
 
-    const ripple = createRipple({
+    const ripple = createRipple(ownerDocument, {
       rippleKeyframes,
-      removeHandler: removeRipple,
       fadeIn,
       attributes,
     });
+    if (!ripple) return;
 
     ripples.add(ripple);
     activePointerRipples.set(event.pointerId, ripple);
@@ -156,7 +162,12 @@ export function attachBaseRipple(
     if (event.repeat) return;
     if (activeKeyRipples.has(event.code)) return;
     if (!isActivationKey(event.code)) return;
-    if (isEditableTarget(event.target)) return;
+    if (
+      view &&
+      event.target instanceof view.Element &&
+      event.target.closest(editableSelector)
+    )
+      return;
 
     const containerRect = container.getBoundingClientRect();
     const rippleKeyframes = createRippleKeyframes(
@@ -165,12 +176,12 @@ export function attachBaseRipple(
       containerRect.height / 2,
     );
 
-    const ripple = createRipple({
+    const ripple = createRipple(ownerDocument, {
       rippleKeyframes,
-      removeHandler: removeRipple,
       fadeIn,
       attributes,
     });
+    if (!ripple) return;
 
     ripples.add(ripple);
     activeKeyRipples.set(event.code, ripple);
@@ -178,7 +189,49 @@ export function attachBaseRipple(
   };
 
   const fadeRipple = (ripple: HTMLSpanElement) => {
+    const remove = () => {
+      ripples.delete(ripple);
+      ripple.remove();
+    };
     ripple.style.opacity = "0";
+
+    if (typeof ripple.getAnimations === "function") {
+      const transition = ripple
+        .getAnimations()
+        .find(
+          (animation) =>
+            "transitionProperty" in animation &&
+            animation.transitionProperty === "opacity",
+        );
+      if (transition) void transition.finished.then(remove, remove);
+      else remove();
+      return;
+    }
+
+    const style = view?.getComputedStyle(ripple);
+    if (!style) {
+      remove();
+      return;
+    }
+    const hasOpacityTransition = style.transitionProperty
+      .split(",")
+      .some((property) => ["opacity", "all"].includes(property.trim()));
+    const hasDuration = style.transitionDuration
+      .split(",")
+      .some((duration) => Number.parseFloat(duration) > 0);
+    if (!hasOpacityTransition || !hasDuration) {
+      remove();
+      return;
+    }
+
+    const onTransitionSettled = (event: TransitionEvent) => {
+      if (event.propertyName !== "opacity") return;
+      ripple.removeEventListener("transitionend", onTransitionSettled);
+      ripple.removeEventListener("transitioncancel", onTransitionSettled);
+      remove();
+    };
+    ripple.addEventListener("transitionend", onTransitionSettled);
+    ripple.addEventListener("transitioncancel", onTransitionSettled);
   };
 
   const fadeActivePointerRipple = (event: PointerEvent) => {
@@ -195,29 +248,15 @@ export function attachBaseRipple(
     activeKeyRipples.delete(event.code);
   };
 
-  const fadeAllActiveRipples = () => {
-    for (const ripple of activePointerRipples.values()) fadeRipple(ripple);
-    activePointerRipples.clear();
-
+  const fadeAllActiveKeyRipples = () => {
     for (const ripple of activeKeyRipples.values()) fadeRipple(ripple);
     activeKeyRipples.clear();
   };
 
-  const removeRipple = (ripple: HTMLSpanElement) => {
-    ripples.delete(ripple);
-    for (const [pointerId, activeRipple] of activePointerRipples) {
-      if (activeRipple === ripple) {
-        activePointerRipples.delete(pointerId);
-        break;
-      }
-    }
-    for (const [code, activeRipple] of activeKeyRipples) {
-      if (activeRipple === ripple) {
-        activeKeyRipples.delete(code);
-        break;
-      }
-    }
-    ripple.remove();
+  const fadeAllActiveRipples = () => {
+    for (const ripple of activePointerRipples.values()) fadeRipple(ripple);
+    activePointerRipples.clear();
+    fadeAllActiveKeyRipples();
   };
 
   const removeAllRipples = () => {
@@ -243,46 +282,58 @@ export function attachBaseRipple(
     pointerDownInstalled = false;
   };
 
-  const unsubscribeReducedMotion = observeReducedMotion((nextReducedMotion) => {
-    if (reducedMotion === nextReducedMotion) return;
-    reducedMotion = nextReducedMotion;
-    if (reducedMotion) {
-      removePointerDownListener();
-      removeAllRipples();
-    } else {
-      addPointerDownListener();
-    }
-  });
+  const unsubscribeReducedMotion = observeReducedMotion(
+    mediaQuery,
+    (nextReducedMotion) => {
+      if (reducedMotion === nextReducedMotion) return;
+      reducedMotion = nextReducedMotion;
+      if (reducedMotion) {
+        removePointerDownListener();
+        removeAllRipples();
+      } else {
+        addPointerDownListener();
+      }
+    },
+  );
 
   const keyUpHandler = (event: KeyboardEvent) => {
     if (!isActivationKey(event.code)) return;
     fadeActiveKeyRipple(event);
   };
 
+  const focusOutHandler = (event: FocusEvent) => {
+    if (
+      view &&
+      event.relatedTarget instanceof view.Node &&
+      container.contains(event.relatedTarget)
+    )
+      return;
+    fadeAllActiveKeyRipples();
+  };
+
   if (!reducedMotion) addPointerDownListener();
   container.addEventListener("keyup", keyUpHandler);
   container.addEventListener("keydown", createKeyRipple);
+  container.addEventListener("focusout", focusOutHandler);
   container.addEventListener("contextmenu", fadeAllActiveRipples);
   container.addEventListener("pointerleave", fadeActivePointerRipple, {
     passive: true,
   });
 
-  installGlobalListeners();
-  const globalHandler = {
+  const unregisterGlobalHandlers = registerGlobalHandlers(ownerDocument, {
     fadeAll: fadeAllActiveRipples,
     fadeFromPointer: fadeActivePointerRipple,
-  };
-  globalHandlers.add(globalHandler);
+  });
 
   return () => {
     unsubscribeReducedMotion();
     removePointerDownListener();
     container.removeEventListener("keyup", keyUpHandler);
     container.removeEventListener("keydown", createKeyRipple);
+    container.removeEventListener("focusout", focusOutHandler);
     container.removeEventListener("contextmenu", fadeAllActiveRipples);
     container.removeEventListener("pointerleave", fadeActivePointerRipple);
-    globalHandlers.delete(globalHandler);
-    uninstallGlobalListenersIfIdle();
+    unregisterGlobalHandlers();
     removeAllRipples();
   };
 }
@@ -292,17 +343,12 @@ export function attachBaseRipple(
 
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 
-function prefersReducedMotion() {
-  if (typeof matchMedia !== "function") return false;
-  return matchMedia(REDUCED_MOTION_QUERY).matches;
-}
-
 function observeReducedMotion(
+  mediaQueryList: MediaQueryList | undefined,
   onChange: (nextReducedMotion: boolean) => void,
 ): Dispose {
-  if (typeof matchMedia !== "function") return () => {};
+  if (!mediaQueryList) return () => {};
 
-  const mediaQueryList = matchMedia(REDUCED_MOTION_QUERY);
   const handler = (event: MediaQueryListEvent) => onChange(event.matches);
 
   if (typeof mediaQueryList.addEventListener === "function") {
@@ -321,20 +367,29 @@ function observeReducedMotion(
 // endregion REDUCED MOTION
 // region OTHER UTILITIES
 
-function createRipple({
-  rippleKeyframes,
-  removeHandler,
-  fadeIn,
-  attributes,
-}: {
-  rippleKeyframes: RippleKeyframes;
-  removeHandler: (ripple: HTMLSpanElement) => void;
-  fadeIn: boolean;
-  attributes: Record<string, string> | undefined;
-}): HTMLSpanElement {
+function createRipple(
+  document: Document,
+  {
+    rippleKeyframes,
+    fadeIn,
+    attributes,
+  }: {
+    rippleKeyframes: RippleKeyframes;
+    fadeIn: boolean;
+    attributes: Record<string, string> | undefined;
+  },
+): HTMLSpanElement | null {
+  if (!Number.isFinite(rippleKeyframes.to.size) || rippleKeyframes.to.size <= 0)
+    return null;
+
   const ripple = document.createElement("span");
+  if (attributes)
+    for (const [key, value] of Object.entries(attributes))
+      ripple.setAttribute(key, value);
+
   ripple.setAttribute("aria-hidden", "true");
-  ripple.className = "base-ripple";
+  ripple.classList.add("base-ripple");
+  if (fadeIn) ripple.classList.add("base-ripple-fade-in");
   ripple.style.width = rippleKeyframes.to.size + "px";
   ripple.style.height = rippleKeyframes.to.size + "px";
   ripple.style.setProperty(
@@ -354,27 +409,14 @@ function createRipple({
     rippleKeyframes.to.y + "px",
   );
 
-  if (attributes)
-    for (const [key, value] of Object.entries(attributes))
-      ripple.setAttribute(key, value);
-
-  if (fadeIn) ripple.classList.add("base-ripple-fade-in");
-
-  const transitionEndHandler = (event: TransitionEvent) => {
-    if (event.propertyName !== "opacity") return;
-    removeHandler(ripple);
-    ripple.removeEventListener("transitionend", transitionEndHandler);
-  };
-  ripple.addEventListener("transitionend", transitionEndHandler);
-
   return ripple;
 }
 
 function isDisabled(element: HTMLElement) {
-  const ariaDisabled = element.getAttribute("aria-disabled");
-  if (ariaDisabled !== null) return ariaDisabled.toLowerCase() === "true";
   return (
-    "disabled" in element && Boolean((element as HTMLButtonElement).disabled)
+    element.matches(":disabled") ||
+    element.getAttribute("aria-disabled")?.toLowerCase() === "true" ||
+    ("disabled" in element && Boolean(element.disabled))
   );
 }
 
@@ -398,11 +440,6 @@ const editableSelector =
   'input[type="week"],' +
   "textarea," +
   "[contenteditable]";
-
-function isEditableTarget(target: EventTarget | null) {
-  if (!(target instanceof Element)) return false;
-  return Boolean(target.closest(editableSelector));
-}
 
 function rectBoundingCircleDiameter(width: number, height: number) {
   return Math.sqrt(width * width + height * height);

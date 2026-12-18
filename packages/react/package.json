@@ -54,8 +54,5 @@
   },
   "publishConfig": {
     "access": "public"
-  },
-  "devDependencies": {
-    "jsdom": "^31.3.0"
   }
 }

@@ -3,12 +3,14 @@
 import {
   act,
   type ComponentPropsWithoutRef,
+  createRef,
   forwardRef,
   type ReactElement,
+  type RefCallback,
 } from "react";
-import { hydrateRoot, type Root } from "react-dom/client";
+import { createRoot, hydrateRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { BaseRipple } from "./base-ripple.js";
 
@@ -28,6 +30,13 @@ const StatefulButton = forwardRef<HTMLButtonElement, StatefulButtonProps>(
     return <button ref={ref} className={resolvedClassName} {...props} />;
   },
 );
+
+beforeEach(() => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe("base-ripple/react", () => {
   it("renders and hydrates without a class when className is omitted", async () => {
@@ -54,6 +63,74 @@ describe("base-ripple/react", () => {
       </BaseRipple>,
       "base-ripple-container state-active",
     );
+  });
+
+  it("moves ripple listeners when the rendered element changes", async () => {
+    const container = document.createElement("div");
+    document.body.append(container);
+    const root = createRoot(container);
+    const buttonRef = createRef<HTMLButtonElement>();
+    const anchorRef = createRef<HTMLAnchorElement>();
+
+    try {
+      await act(async () =>
+        root.render(<BaseRipple ref={buttonRef}>Button</BaseRipple>),
+      );
+      const button = buttonRef.current;
+      if (!button) throw new Error("Expected the button ref");
+
+      await act(async () =>
+        root.render(
+          <BaseRipple as="a" href="#" ref={anchorRef}>
+            Link
+          </BaseRipple>,
+        ),
+      );
+      const anchor = anchorRef.current;
+      if (!anchor) throw new Error("Expected the anchor ref");
+      expect(buttonRef.current).toBeNull();
+
+      for (const element of [button, anchor]) {
+        vi.spyOn(element, "getBoundingClientRect").mockReturnValue(
+          new DOMRect(0, 0, 100, 40),
+        );
+        element.dispatchEvent(
+          new KeyboardEvent("keydown", { code: "Enter", bubbles: true }),
+        );
+      }
+      expect(button.querySelector(".base-ripple")).toBeNull();
+      expect(anchor.querySelector(".base-ripple")).not.toBeNull();
+    } finally {
+      await act(async () => root.unmount());
+      container.remove();
+    }
+  });
+
+  it("cleans up a replaced callback ref and attaches its replacement", async () => {
+    const container = document.createElement("div");
+    const root = createRoot(container);
+    const cleanup = vi.fn();
+    const first = vi.fn<RefCallback<HTMLButtonElement>>(() => cleanup);
+    const second = vi.fn();
+
+    try {
+      await act(async () =>
+        root.render(<BaseRipple ref={first}>Button</BaseRipple>),
+      );
+      const button = container.querySelector("button");
+      expect(first).toHaveBeenCalledWith(button);
+
+      await act(async () =>
+        root.render(<BaseRipple ref={second}>Button</BaseRipple>),
+      );
+      expect(cleanup).toHaveBeenCalledOnce();
+      expect(first).toHaveBeenCalledOnce();
+      expect(second).toHaveBeenCalledWith(button);
+    } finally {
+      await act(async () => root.unmount());
+    }
+
+    expect(second).toHaveBeenLastCalledWith(null);
   });
 });
 

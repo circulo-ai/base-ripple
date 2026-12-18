@@ -125,12 +125,12 @@ forwarded to the rendered element.
 
 ### `rippleOptions`
 
-| Prop         | Type                     | Default     | Description                                                                                           |
-| ------------ | ------------------------ | ----------- | ----------------------------------------------------------------------------------------------------- |
-| `origin`     | `"pointer" \| "center"`  | `pointer`   | Where the ripple ends. `pointer` uses the pointer down position; `center` ends at the element center. |
-| `sizeOffset` | `number`                 | `0`         | Extra pixels added to the ripple diameter (can be negative), useful when adding blur or glow.         |
-| `fadeIn`     | `boolean`                | `false`     | Fade the ripple in as it starts expanding.                                                            |
-| `attributes` | `Record<string, string>` | `undefined` | Extra attributes added to each ripple `<span>`.                                                       |
+| Prop         | Type                     | Default     | Description                                                                                                             |
+| ------------ | ------------------------ | ----------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `origin`     | `"pointer" \| "center"`  | `pointer`   | Where the ripple begins. Pointer activation uses the press position or the center. Keyboard activation uses the center. |
+| `sizeOffset` | `number`                 | `0`         | Extra pixels added to the ripple diameter (can be negative), useful when adding blur or glow.                           |
+| `fadeIn`     | `boolean`                | `false`     | Fade the ripple in as it starts expanding.                                                                              |
+| `attributes` | `Record<string, string>` | `undefined` | Extra attributes added to each ripple `<span>`.                                                                         |
 
 ## Behavior notes
 
