@@ -1,3 +1,17 @@
+## 1.1.0 (2026-12-18)
+
+### 🚀 Features
+
+- add fade-in option for ripple effect and update related documentation ([0cffbb2](https://github.com/circulo-ai/base-ripple/commit/0cffbb2))
+
+### 🩹 Fixes
+
+- update package versions to 1.0.5 and enhance CSS styles for better compatibility ([261fc7d](https://github.com/circulo-ai/base-ripple/commit/261fc7d))
+
+### ❤️ Thank You
+
+- Arshaan @arshaan-abh
+
 ## 1.0.5 (2026-10-30)
 
 ### 🚀 Features
