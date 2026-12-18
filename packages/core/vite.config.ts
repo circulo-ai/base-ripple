@@ -2,14 +2,16 @@ import { resolve } from "node:path";
 import { defineConfig } from "vite";
 import dts from "vite-plugin-dts";
 
+const root = import.meta.dirname;
+
 export default defineConfig(() => ({
-  root: __dirname,
+  root,
   cacheDir: "../../node_modules/.vite/packages/core",
   plugins: [
     dts({
       entryRoot: "src",
-      tsconfigPath: resolve(__dirname, "tsconfig.lib.json"),
-      outDir: "dist",
+      tsconfigPath: resolve(root, "tsconfig.lib.json"),
+      outDirs: "dist",
     }),
   ],
   test: {
@@ -26,14 +28,14 @@ export default defineConfig(() => ({
   },
   build: {
     lib: {
-      entry: resolve(__dirname, "src/index.ts"),
+      entry: resolve(root, "src/index.ts"),
       formats: ["es" as const],
       fileName: "index",
     },
-    rollupOptions: {
+    rolldownOptions: {
       input: {
-        index: resolve(__dirname, "src/index.ts"),
-        styles: resolve(__dirname, "src/styles.css"),
+        index: resolve(root, "src/index.ts"),
+        styles: resolve(root, "src/styles.css"),
       },
     },
     cssCodeSplit: true,

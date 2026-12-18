@@ -2,14 +2,16 @@ import { resolve } from "node:path";
 import { defineConfig } from "vite";
 import dts from "vite-plugin-dts";
 
+const root = import.meta.dirname;
+
 export default defineConfig(() => ({
-  root: __dirname,
+  root,
   cacheDir: "../../node_modules/.vite/packages/react",
   plugins: [
     dts({
       entryRoot: "src",
-      tsconfigPath: resolve(__dirname, "tsconfig.lib.json"),
-      outDir: "dist",
+      tsconfigPath: resolve(root, "tsconfig.lib.json"),
+      outDirs: "dist",
     }),
   ],
   test: {

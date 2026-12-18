@@ -1,5 +1,2 @@
-@import "@base-ripple/react/styles.css";
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
-@source "../../../libs";
+@import "tailwindcss" source("../");
+@import "@base-ripple/react/styles.css" layer(components);

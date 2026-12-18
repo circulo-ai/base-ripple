@@ -5,14 +5,14 @@ export default function Home() {
   return (
     <main className="grid min-h-dvh auto-rows-fr grid-cols-2 gap-1 p-1 sm:grid-cols-4">
       <article className="col-span-full flex flex-col items-center justify-evenly gap-4 p-3">
-        <h1 className="text-balance text-center text-xl font-medium">
+        <h1 className="text-center text-xl font-medium text-balance">
           Base Ripple Demo
         </h1>
-        <p className="text-balance text-center text-lg text-black/50">
+        <p className="text-center text-lg text-balance text-black/50">
           Framework-agnostic, customizable, high-performance ripple interaction.
         </p>
         <a
-          className="text-balance text-center text-blue-500 underline"
+          className="text-center text-balance text-blue-500 underline"
           href="https://github.com/circulo-ai/base-ripple"
           target="_blank"
           rel="noopener"
@@ -50,13 +50,13 @@ export default function Home() {
       <BaseRippleExample
         title="Slow Trail"
         description="Longer duration and custom data attributes on each span."
-        className="[&>.base-ripple]:[animation-duration:2s] [&>.base-ripple]:[transition-duration:2s]"
+        className="[&>.base-ripple]:[transition-duration:2s] [&>.base-ripple]:[animation-duration:2s]"
         rippleOptions={{ attributes: { "data-custom": "base-ripple" } }}
       />
       <BaseRippleExample
         title="Sharp Timing"
         description="Custom cubic-bezier easing makes the ripple feel snappier."
-        className="[&>.base-ripple]:[animation-timing-function:cubic-bezier(0,1,1,0)] [&>.base-ripple]:[transition-timing-function:cubic-bezier(0,1,1,0)]"
+        className="[&>.base-ripple]:[transition-timing-function:cubic-bezier(0,1,1,0)] [&>.base-ripple]:[animation-timing-function:cubic-bezier(0,1,1,0)]"
       />
       <BaseRippleExample
         title="Square Ripple"
@@ -105,18 +105,18 @@ function BaseRippleExample({
   return (
     <BaseRipple
       className={(
-        "flex select-none flex-col items-center justify-center bg-black p-3 text-white [&>.base-ripple]:bg-white/15 " +
+        "flex flex-col items-center justify-center bg-black p-3 text-white select-none [&>.base-ripple]:bg-white/15 " +
         className
       ).trim()}
       {...restProps}
     >
       {title && (
-        <h2 className="text-balance text-center text-lg font-medium">
+        <h2 className="text-center text-lg font-medium text-balance">
           {title}
         </h2>
       )}
       {description && (
-        <p className="text-balance text-center text-white/50">{description}</p>
+        <p className="text-center text-balance text-white/50">{description}</p>
       )}
       {children}
     </BaseRipple>
