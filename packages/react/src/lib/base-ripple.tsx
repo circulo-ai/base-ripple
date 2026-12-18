@@ -166,7 +166,7 @@ function serializeOptions(options: AttachBaseRippleOptions | undefined) {
 
   return `${options.origin ?? ""}__${
     options.sizeOffset ?? ""
-  }__${serializedAttributes}`;
+  }__${options.fadeIn ?? false}__${serializedAttributes}`;
 }
 
 // endregion OTHER UTILITIES

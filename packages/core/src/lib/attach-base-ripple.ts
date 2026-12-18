@@ -3,6 +3,7 @@
 export type AttachBaseRippleOptions = {
   origin?: "pointer" | "center";
   sizeOffset?: number;
+  fadeIn?: boolean;
   attributes?: Record<string, string>;
 };
 
@@ -84,6 +85,7 @@ export function attachBaseRipple(
   {
     origin = "pointer",
     sizeOffset = 0,
+    fadeIn = false,
     attributes,
   }: AttachBaseRippleOptions = {},
 ): Dispose {
@@ -137,6 +139,7 @@ export function attachBaseRipple(
     const ripple = createRipple({
       rippleKeyframes,
       removeHandler: removeRipple,
+      fadeIn,
       attributes,
     });
 
@@ -165,6 +168,7 @@ export function attachBaseRipple(
     const ripple = createRipple({
       rippleKeyframes,
       removeHandler: removeRipple,
+      fadeIn,
       attributes,
     });
 
@@ -320,10 +324,12 @@ function observeReducedMotion(
 function createRipple({
   rippleKeyframes,
   removeHandler,
+  fadeIn,
   attributes,
 }: {
   rippleKeyframes: RippleKeyframes;
   removeHandler: (ripple: HTMLSpanElement) => void;
+  fadeIn: boolean;
   attributes: Record<string, string> | undefined;
 }): HTMLSpanElement {
   const ripple = document.createElement("span");
@@ -351,6 +357,8 @@ function createRipple({
   if (attributes)
     for (const [key, value] of Object.entries(attributes))
       ripple.setAttribute(key, value);
+
+  if (fadeIn) ripple.classList.add("base-ripple-fade-in");
 
   const transitionEndHandler = (event: TransitionEvent) => {
     if (event.propertyName !== "opacity") return;

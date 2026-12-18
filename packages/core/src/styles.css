@@ -20,6 +20,11 @@
   background-color: rgba(255, 255, 255, 0.2); /* fallback */
 }
 
+.base-ripple-fade-in {
+  animation-name: baseRipple, baseRippleFadeIn;
+  animation-composition: replace, add;
+}
+
 /* Keep CSS optimizers from replacing the translucent fallback with currentColor. */
 @supports (
   background-color: color-mix(in srgb, currentColor 20%, transparent)
@@ -35,7 +40,7 @@
         calc(var(--base-ripple-keyframes-from-x) - 50%),
         calc(var(--base-ripple-keyframes-from-y) - 50%)
       )
-      scale(0);
+      scale(var(--base-ripple-keyframes-from-scale, 0));
   }
   to {
     transform: translate(
@@ -43,5 +48,15 @@
         calc(var(--base-ripple-keyframes-to-y) - 50%)
       )
       scale(1);
+  }
+}
+
+@keyframes baseRippleFadeIn {
+  from {
+    filter: opacity(0);
+  }
+  25%,
+  to {
+    filter: none;
   }
 }

@@ -1,9 +1,9 @@
 import { BaseRipple } from "@base-ripple/react";
-import { ComponentProps } from "react";
+import type { ComponentProps } from "react";
 
 export default function Home() {
   return (
-    <main className="grid min-h-dvh grid-cols-2 grid-rows-7 gap-1 p-1 sm:grid-cols-4 sm:grid-rows-4">
+    <main className="grid min-h-dvh auto-rows-fr grid-cols-2 gap-1 p-1 sm:grid-cols-4">
       <article className="col-span-full flex flex-col items-center justify-evenly gap-4 p-3">
         <h1 className="text-balance text-center text-xl font-medium">
           Base Ripple Demo
@@ -15,6 +15,7 @@ export default function Home() {
           className="text-balance text-center text-blue-500 underline"
           href="https://github.com/circulo-ai/base-ripple"
           target="_blank"
+          rel="noopener"
         >
           Go to Repo
         </a>
@@ -22,6 +23,12 @@ export default function Home() {
       <BaseRippleExample
         title="Clean Start"
         description="Default behavior with pointer + keyboard, and motion awareness."
+      />
+      <BaseRippleExample
+        title="30% Start"
+        description="Each ripple fades in as it expands."
+        className="[&>.base-ripple]:[--base-ripple-keyframes-from-scale:0.3]"
+        rippleOptions={{ fadeIn: true }}
       />
       <BaseRippleExample
         title="Center Offset"
@@ -39,11 +46,6 @@ export default function Home() {
         description="Center origin with a blurred ripple that expands smoothly."
         className="[&>.base-ripple]:blur-3xl"
         rippleOptions={{ origin: "center" }}
-      />
-      <BaseRippleExample
-        title="Huge Offset"
-        description="Large sizeOffset pushes the circle far beyond the container."
-        rippleOptions={{ sizeOffset: 512 }}
       />
       <BaseRippleExample
         title="Slow Trail"
