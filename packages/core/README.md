@@ -40,93 +40,46 @@ dispose();
 The ripple attaches listeners to the target element and global pointer events.
 Call the returned `dispose` function on teardown.
 
-## Styles (required)
+## Styles
 
-The ripple uses two class names:
-
-- `.base-ripple-container` on the target element
-- `.base-ripple` on the injected `<span>`
-
-Option A: Import the default styles (recommended)
+Import the default stylesheet in CSS or in your bundled JavaScript entry point.
 
 ```css
 @import "@base-ripple/core/styles.css";
 ```
 
-Option B: Provide your own styles (advanced)
+Add `.base-ripple-container` to the host element. Core adds `.base-ripple` to each
+generated span and `.base-ripple-fade-in` when `fadeIn` is enabled. Use the
+[default stylesheet](https://github.com/circulo-ai/base-ripple/blob/main/packages/core/src/styles.css)
+as a starting point for custom styles.
 
-If you do not import `styles.css`, create your own CSS using the same class
-names. Here is the default `styles.css` you can copy and customize:
+### Fade-out and cleanup
+
+Core sets the ripple's opacity to zero when the interaction ends. If an opacity
+transition runs, Core removes the span when the transition finishes or is
+canceled. If no opacity transition runs, Core removes the span immediately.
+
+For immediate removal, add `instant-release` to the container and use this
+override:
 
 ```css
-.base-ripple-container {
-  position: relative;
-  overflow: hidden;
-  /* Keep transformed ripples inside the rounded clip in older WebKit. */
-  isolation: isolate;
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.base-ripple {
-  position: absolute;
-  top: 0;
-  left: 0;
-  border-radius: 50%;
-  pointer-events: none;
-  animation: baseRipple 600ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
-  transition: opacity 600ms cubic-bezier(0.4, 0, 0.2, 1);
-  will-change: transform, opacity;
-
-  background-color: rgba(255, 255, 255, 0.2); /* fallback */
-}
-
-/* Keep CSS optimizers from replacing the translucent fallback with currentColor. */
-@supports (
-  background-color: color-mix(in srgb, currentColor 20%, transparent)
-) {
-  .base-ripple {
-    background-color: color-mix(in srgb, currentColor 20%, transparent);
-  }
-}
-
-@keyframes baseRipple {
-  from {
-    transform: translate(
-        calc(var(--base-ripple-keyframes-from-x) - 50%),
-        calc(var(--base-ripple-keyframes-from-y) - 50%)
-      )
-      scale(0);
-  }
-  to {
-    transform: translate(
-        calc(var(--base-ripple-keyframes-to-x) - 50%),
-        calc(var(--base-ripple-keyframes-to-y) - 50%)
-      )
-      scale(1);
-  }
+.instant-release > .base-ripple {
+  transition: none;
 }
 ```
 
-IMPORTANT: If you write your own `.base-ripple` styles, it MUST include a
-`transition` for `opacity`. Cleanup relies on the `transitionend` event for
-`opacity`. Without it, ripple elements never remove themselves. If you want no
-transition, set a `transition` with 1ms duration, for example:
-
-```css
-.base-ripple {
-  transition: opacity 1ms linear;
-}
-```
+A duration of `0s` with no delay also gives immediate removal. To control the
+ripple's starting diameter, set `--base-ripple-keyframes-from-scale` on
+`.base-ripple`. A value of `0.3` starts it at 30% of its final diameter.
 
 ## API
 
 ```ts
 import type { AttachBaseRippleOptions } from "@base-ripple/core";
 
-attachBaseRipple(
+declare function attachBaseRipple(
   container: HTMLElement,
-  options?: AttachBaseRippleOptions
+  options?: AttachBaseRippleOptions,
 ): () => void;
 ```
 

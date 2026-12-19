@@ -96,6 +96,41 @@ describe("base-ripple/core", () => {
     expect(button.querySelector(".base-ripple")).toBeNull();
   });
 
+  it("ignores unrelated durations when the opacity transition takes zero time", () => {
+    const button = setup();
+    pointerDown(button);
+    const ripple = button.querySelector<HTMLElement>(".base-ripple");
+    if (!ripple) throw new Error("Expected a ripple on press");
+    Object.defineProperty(ripple, "getAnimations", { value: undefined });
+    ripple.style.transitionProperty = "opacity, transform";
+    ripple.style.transitionDuration = "0s, 600ms";
+
+    window.dispatchEvent(new PointerEvent("pointerup", { pointerId: 1 }));
+    expect(ripple.isConnected).toBe(false);
+  });
+
+  it("removes a ripple when a legacy browser emits no transition event", () => {
+    vi.useFakeTimers();
+    try {
+      const button = setup();
+      pointerDown(button);
+      const ripple = button.querySelector<HTMLElement>(".base-ripple");
+      if (!ripple) throw new Error("Expected a ripple on press");
+      Object.defineProperty(ripple, "getAnimations", { value: undefined });
+      ripple.style.transitionProperty = "opacity";
+      ripple.style.transitionDuration = "200ms";
+      ripple.style.transitionDelay = "0.1s";
+
+      window.dispatchEvent(new PointerEvent("pointerup", { pointerId: 1 }));
+      vi.advanceTimersByTime(299);
+      expect(ripple.isConnected).toBe(true);
+      vi.runAllTimers();
+      expect(ripple.isConnected).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it.each(["finished", "canceled"])(
     "removes a ripple once its opacity transition is %s",
     async (result) => {

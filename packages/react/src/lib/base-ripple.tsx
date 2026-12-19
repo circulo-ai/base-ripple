@@ -1,16 +1,12 @@
 "use client";
 
 import { attachBaseRipple, AttachBaseRippleOptions } from "@base-ripple/core";
-import {
+import React, {
   ComponentPropsWithoutRef,
   ComponentPropsWithRef,
   ElementType,
   ForwardedRef,
-  forwardRef,
   ReactElement,
-  useEffect,
-  useMemo,
-  useState,
 } from "react";
 
 // region TYPES
@@ -52,8 +48,8 @@ function Ripple(
   }: PolymorphicComponentProps<ElementType, RippleProps>,
   ref: ForwardedRef<unknown>,
 ) {
-  const [container, setContainer] = useState<HTMLElement | null>(null);
-  const mergedRef = useMemo(() => {
+  const [container, setContainer] = React.useState<HTMLElement | null>(null);
+  const mergedRef = React.useMemo(() => {
     let cleanup: (() => void) | undefined;
 
     return (node: HTMLElement | null) => {
@@ -78,7 +74,7 @@ function Ripple(
     };
   }, [ref]);
 
-  useEffect(() => {
+  React.useEffect(() => {
     if (!container) return;
     return attachBaseRipple(container, rippleOptions);
   }, [container, serializeOptions(rippleOptions)]);
@@ -86,24 +82,18 @@ function Ripple(
   // Keep text as a reconciled child node so React doesn't clear imperative
   // ripple spans when the text changes.
   const stableChildren =
-    typeof children === "string" || typeof children === "number" ? (
-      <>{children}</>
-    ) : (
-      children
-    );
+    typeof children === "string" || typeof children === "number"
+      ? React.createElement(React.Fragment, null, children)
+      : children;
 
-  return (
-    <Component
-      ref={mergedRef}
-      className={mergeClassName(className)}
-      {...restProps}
-    >
-      {stableChildren}
-    </Component>
+  return React.createElement(
+    Component,
+    { ref: mergedRef, className: mergeClassName(className), ...restProps },
+    stableChildren,
   );
 }
 
-export const BaseRipple = forwardRef(Ripple) as RippleComponent;
+export const BaseRipple = React.forwardRef(Ripple) as RippleComponent;
 
 function mergeClassName<ClassName>(
   className: ClassName,

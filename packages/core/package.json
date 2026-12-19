@@ -41,6 +41,9 @@
   ],
   "files": [
     "dist",
+    "src/index.ts",
+    "src/lib/attach-base-ripple.ts",
+    "src/styles.css",
     "!**/*.tsbuildinfo"
   ],
   "nx": {

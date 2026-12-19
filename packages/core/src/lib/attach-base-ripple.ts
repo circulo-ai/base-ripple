@@ -101,6 +101,7 @@ export function attachBaseRipple(
   const view = ownerDocument.defaultView;
   const mediaQuery = view?.matchMedia?.(REDUCED_MOTION_QUERY);
   const ripples = new Set<HTMLSpanElement>();
+  const pendingFadeCleanups = new Map<HTMLSpanElement, Dispose>();
   const activePointerRipples = new Map<number, HTMLSpanElement>();
   const activeKeyRipples = new Map<string, HTMLSpanElement>();
   const isPointerOrigin = origin === "pointer";
@@ -190,6 +191,8 @@ export function attachBaseRipple(
 
   const fadeRipple = (ripple: HTMLSpanElement) => {
     const remove = () => {
+      pendingFadeCleanups.get(ripple)?.();
+      pendingFadeCleanups.delete(ripple);
       ripples.delete(ripple);
       ripple.remove();
     };
@@ -208,30 +211,32 @@ export function attachBaseRipple(
       return;
     }
 
-    const style = view?.getComputedStyle(ripple);
-    if (!style) {
+    if (!view) {
       remove();
       return;
     }
-    const hasOpacityTransition = style.transitionProperty
-      .split(",")
-      .some((property) => ["opacity", "all"].includes(property.trim()));
-    const hasDuration = style.transitionDuration
-      .split(",")
-      .some((duration) => Number.parseFloat(duration) > 0);
-    if (!hasOpacityTransition || !hasDuration) {
+
+    const transitionTime = getOpacityTransitionTime(
+      view.getComputedStyle(ripple),
+    );
+    if (transitionTime <= 0) {
       remove();
       return;
     }
 
     const onTransitionSettled = (event: TransitionEvent) => {
-      if (event.propertyName !== "opacity") return;
-      ripple.removeEventListener("transitionend", onTransitionSettled);
-      ripple.removeEventListener("transitioncancel", onTransitionSettled);
-      remove();
+      if (event.propertyName === "opacity") remove();
     };
     ripple.addEventListener("transitionend", onTransitionSettled);
     ripple.addEventListener("transitioncancel", onTransitionSettled);
+
+    // Allow time for the last frame before cleaning up a missing transition event.
+    const timeout = view.setTimeout(remove, transitionTime + 50);
+    pendingFadeCleanups.set(ripple, () => {
+      view.clearTimeout(timeout);
+      ripple.removeEventListener("transitionend", onTransitionSettled);
+      ripple.removeEventListener("transitioncancel", onTransitionSettled);
+    });
   };
 
   const fadeActivePointerRipple = (event: PointerEvent) => {
@@ -260,6 +265,8 @@ export function attachBaseRipple(
   };
 
   const removeAllRipples = () => {
+    for (const cleanup of pendingFadeCleanups.values()) cleanup();
+    pendingFadeCleanups.clear();
     for (const ripple of ripples) {
       ripple.remove();
     }
@@ -366,6 +373,29 @@ function observeReducedMotion(
 
 // endregion REDUCED MOTION
 // region OTHER UTILITIES
+
+function getOpacityTransitionTime(style: CSSStyleDeclaration) {
+  const properties = style.transitionProperty
+    .split(",")
+    .map((property) => property.trim());
+  const index = Math.max(
+    properties.lastIndexOf("opacity"),
+    properties.lastIndexOf("all"),
+  );
+  if (index < 0) return 0;
+
+  return (
+    getTransitionTime(style.transitionDuration, index) +
+    getTransitionTime(style.transitionDelay, index)
+  );
+}
+
+function getTransitionTime(times: string, index: number) {
+  const values = times.split(",");
+  const value = values[index % values.length].trim();
+  const time = Number.parseFloat(value) || 0;
+  return value.endsWith("ms") ? time : time * 1000;
+}
 
 function createRipple(
   document: Document,

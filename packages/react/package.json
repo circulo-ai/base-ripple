@@ -37,6 +37,8 @@
     "./src/styles.css"
   ],
   "files": [
+    "src/index.ts",
+    "src/lib/base-ripple.tsx",
     "src/styles.css",
     "dist",
     "!**/*.tsbuildinfo"
