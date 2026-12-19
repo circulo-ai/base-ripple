@@ -1,3 +1,17 @@
+## 1.1.1 (2026-12-19)
+
+### 🚀 Features
+
+- add jsdom dependency for testing and improve ripple functionality ([fcb693e](https://github.com/circulo-ai/base-ripple/commit/fcb693e))
+
+### 🩹 Fixes
+
+- update class names for BaseRippleExample to use new Tailwind CSS syntax ([6126793](https://github.com/circulo-ai/base-ripple/commit/6126793))
+
+### ❤️ Thank You
+
+- Arshaan @arshaan-abh
+
 ## 1.1.0 (2026-12-18)
 
 ### 🚀 Features

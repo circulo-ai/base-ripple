@@ -55,7 +55,7 @@
     },
     "apps/site": {
       "name": "@base-ripple/site",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "dependencies": {
         "@base-ripple/react": "workspace:*",
         "next": "~16.5.3",
@@ -65,13 +65,13 @@
     },
     "packages/core": {
       "name": "@base-ripple/core",
-      "version": "1.1.0",
+      "version": "1.1.1",
     },
     "packages/react": {
       "name": "@base-ripple/react",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "dependencies": {
-        "@base-ripple/core": "1.1.0",
+        "@base-ripple/core": "1.1.1",
       },
       "peerDependencies": {
         "react": ">=16.8 <20",
