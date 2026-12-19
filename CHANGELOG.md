@@ -1,3 +1,13 @@
+## 1.2.0 (2026-12-19)
+
+### 🚀 Features
+
+- enhance ripple functionality with startFrom option and update descriptions ([c1cdd9c](https://github.com/circulo-ai/base-ripple/commit/c1cdd9c))
+
+### ❤️ Thank You
+
+- Arshaan @arshaan-abh
+
 ## 1.1.1 (2026-12-19)
 
 ### 🚀 Features
