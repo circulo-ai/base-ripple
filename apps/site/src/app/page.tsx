@@ -32,8 +32,12 @@ export default function Home() {
       />
       <BaseRippleExample
         title="Center Offset"
-        description="Expands from the press toward the center with a smaller diameter."
-        rippleOptions={{ origin: "center", sizeOffset: -64 }}
+        description="Expands from the center with a smaller diameter."
+        rippleOptions={{
+          origin: "center",
+          startFrom: "center",
+          sizeOffset: -64,
+        }}
       />
       <BaseRippleExample
         title="Soft Blur"
