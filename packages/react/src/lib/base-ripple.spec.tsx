@@ -106,6 +106,51 @@ describe("base-ripple/react", () => {
     }
   });
 
+  it("updates the ripple start when only startFrom changes", async () => {
+    const container = document.createElement("div");
+    document.body.append(container);
+    const root = createRoot(container);
+
+    try {
+      await act(async () =>
+        root.render(<BaseRipple rippleOptions={{ origin: "center" }} />),
+      );
+      const button = container.querySelector("button");
+      if (!button) throw new Error("Expected the ripple button");
+      vi.spyOn(button, "getBoundingClientRect").mockReturnValue(
+        new DOMRect(0, 0, 100, 40),
+      );
+
+      const pressAndGetStart = () => {
+        button.dispatchEvent(
+          new PointerEvent("pointerdown", {
+            button: 0,
+            pointerId: 1,
+            clientX: 10,
+            clientY: 10,
+            bubbles: true,
+          }),
+        );
+        return button
+          .querySelector<HTMLElement>(".base-ripple")
+          ?.style.getPropertyValue("--base-ripple-keyframes-from-x");
+      };
+
+      expect(pressAndGetStart()).toBe("10px");
+      await act(async () =>
+        root.render(
+          <BaseRipple
+            rippleOptions={{ origin: "center", startFrom: "center" }}
+          />,
+        ),
+      );
+      expect(pressAndGetStart()).toBe("50px");
+    } finally {
+      await act(async () => root.unmount());
+      container.remove();
+    }
+  });
+
   it("cleans up a replaced callback ref and attaches its replacement", async () => {
     const container = document.createElement("div");
     const root = createRoot(container);

@@ -2,6 +2,7 @@
 
 export type AttachBaseRippleOptions = {
   origin?: "pointer" | "center";
+  startFrom?: "pointer" | "center";
   sizeOffset?: number;
   fadeIn?: boolean;
   attributes?: Record<string, string>;
@@ -92,6 +93,7 @@ export function attachBaseRipple(
   container: HTMLElement,
   {
     origin = "pointer",
+    startFrom = "pointer",
     sizeOffset = 0,
     fadeIn = false,
     attributes,
@@ -104,7 +106,6 @@ export function attachBaseRipple(
   const pendingFadeCleanups = new Map<HTMLSpanElement, Dispose>();
   const activePointerRipples = new Map<number, HTMLSpanElement>();
   const activeKeyRipples = new Map<string, HTMLSpanElement>();
-  const isPointerOrigin = origin === "pointer";
   let pointerDownInstalled = false;
   let reducedMotion = mediaQuery?.matches ?? false;
 
@@ -114,20 +115,21 @@ export function attachBaseRipple(
     pointerY: number,
   ): RippleKeyframes => {
     const { width, height } = containerRect;
-    const position = {
-      x: isPointerOrigin ? pointerX : width / 2,
-      y: isPointerOrigin ? pointerY : height / 2,
-    };
-    const diameter = isPointerOrigin
-      ? rectBoundingCircleDiameterFromPoint(
-          width,
-          height,
-          position.x,
-          position.y,
-        )
-      : rectBoundingCircleDiameter(width, height);
+    const pointer = { x: pointerX, y: pointerY };
+    const center = { x: width / 2, y: height / 2 };
+    const from = startFrom === "center" ? center : pointer;
+    const destination = origin === "center" ? center : pointer;
+    const diameter =
+      origin === "center"
+        ? rectBoundingCircleDiameter(width, height)
+        : rectBoundingCircleDiameterFromPoint(
+            width,
+            height,
+            pointerX,
+            pointerY,
+          );
 
-    return { from: position, to: { ...position, size: diameter + sizeOffset } };
+    return { from, to: { ...destination, size: diameter + sizeOffset } };
   };
 
   const createPointerRipple = (event: PointerEvent) => {

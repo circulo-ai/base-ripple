@@ -32,7 +32,7 @@ export default function Home() {
       />
       <BaseRippleExample
         title="Center Offset"
-        description="Center origin with a negative size offset for a tighter ring."
+        description="Expands from the press toward the center with a smaller diameter."
         rippleOptions={{ origin: "center", sizeOffset: -64 }}
       />
       <BaseRippleExample
@@ -43,7 +43,7 @@ export default function Home() {
       />
       <BaseRippleExample
         title="Center Blur"
-        description="Center origin with a blurred ripple that expands smoothly."
+        description="A blurred ripple that expands from the press toward the center."
         className="[&>.base-ripple]:blur-3xl"
         rippleOptions={{ origin: "center" }}
       />
@@ -66,7 +66,7 @@ export default function Home() {
       <BaseRippleExample
         title="Color Pop"
         description="A blue ripple against a dark surface."
-        className="[&>.base-ripple]:bg-[rgba(59,130,246,.5)]"
+        rippleClassName="[&>.base-ripple]:bg-[rgba(59,130,246,0.5)]"
       />
       <BaseRippleExample as="div">
         <BaseRippleExample title="Nested" className="border border-white" />
@@ -74,7 +74,7 @@ export default function Home() {
       <BaseRippleExample
         title="Light Mode"
         description="Light surface with darker ripple for a softer contrast."
-        className="bg-gray-300 [&>.base-ripple]:bg-[rgba(0,0,0,.15)] [&>h2]:text-black [&>p]:text-black/75"
+        surface="light"
       />
       <BaseRippleExample
         title="View Source"
@@ -87,7 +87,11 @@ export default function Home() {
   );
 }
 
-type BaseRippleExampleProps = { description?: string } & (
+type BaseRippleExampleProps = {
+  description?: string;
+  surface?: "dark" | "light";
+  rippleClassName?: string;
+} & (
   | ComponentProps<typeof BaseRipple<"button">>
   | (ComponentProps<typeof BaseRipple<"div">> & { as: "div" })
   | (ComponentProps<typeof BaseRipple<"a">> & { as: "a" })
@@ -98,12 +102,21 @@ function BaseRippleExample({
   description,
   children,
   className = "",
+  surface = "dark",
+  rippleClassName = surface === "light"
+    ? "[&>.base-ripple]:bg-black/15"
+    : "[&>.base-ripple]:bg-white/15",
   ...restProps
 }: BaseRippleExampleProps) {
   return (
     <BaseRipple
       className={(
-        "flex flex-col items-center justify-center bg-black p-3 text-white select-none [&>.base-ripple]:bg-white/15 " +
+        "flex flex-col items-center justify-center p-3 select-none " +
+        (surface === "light"
+          ? "bg-gray-300 text-black "
+          : "bg-black text-white ") +
+        rippleClassName +
+        " " +
         className
       ).trim()}
       {...restProps}
@@ -114,7 +127,15 @@ function BaseRippleExample({
         </h2>
       )}
       {description && (
-        <p className="text-center text-balance text-white/50">{description}</p>
+        <p
+          className={
+            surface === "light"
+              ? "text-center text-balance text-black/75"
+              : "text-center text-balance text-white/50"
+          }
+        >
+          {description}
+        </p>
       )}
       {children}
     </BaseRipple>

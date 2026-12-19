@@ -15,7 +15,7 @@ afterEach(() => {
 });
 
 describe("base-ripple/core", () => {
-  it("centers the ripple when requested and merges custom attributes", () => {
+  it("moves the ripple from the press to the center and merges custom attributes", () => {
     const button = setup({
       origin: "center",
       fadeIn: true,
@@ -34,12 +34,37 @@ describe("base-ripple/core", () => {
     expect(ripple?.style.color).toBe("red");
     expect(
       ripple?.style.getPropertyValue("--base-ripple-keyframes-from-x"),
+    ).toBe("10px");
+    expect(
+      ripple?.style.getPropertyValue("--base-ripple-keyframes-from-y"),
+    ).toBe("10px");
+    expect(ripple?.style.getPropertyValue("--base-ripple-keyframes-to-x")).toBe(
+      "50px",
+    );
+    expect(ripple?.style.getPropertyValue("--base-ripple-keyframes-to-y")).toBe(
+      "30px",
+    );
+    expect(parseFloat(ripple?.style.width ?? "")).toBeCloseTo(
+      Math.hypot(100, 60),
+    );
+  });
+
+  it("can start and end at the center on an off-center press", () => {
+    const button = setup({ startFrom: "center", origin: "center" });
+    pointerDown(button);
+
+    const ripple = button.querySelector<HTMLElement>(".base-ripple");
+    expect(
+      ripple?.style.getPropertyValue("--base-ripple-keyframes-from-x"),
     ).toBe("50px");
     expect(
       ripple?.style.getPropertyValue("--base-ripple-keyframes-from-y"),
     ).toBe("30px");
-    expect(parseFloat(ripple?.style.width ?? "")).toBeCloseTo(
-      Math.hypot(100, 60),
+    expect(ripple?.style.getPropertyValue("--base-ripple-keyframes-to-x")).toBe(
+      "50px",
+    );
+    expect(ripple?.style.getPropertyValue("--base-ripple-keyframes-to-y")).toBe(
+      "30px",
     );
   });
 

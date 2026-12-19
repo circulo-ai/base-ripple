@@ -131,12 +131,14 @@ function joinClassNames(...classNames: unknown[]) {
 
 function serializeOptions({
   origin = "pointer",
+  startFrom = "pointer",
   sizeOffset = 0,
   fadeIn = false,
   attributes = {},
 }: AttachBaseRippleOptions) {
   return JSON.stringify([
     origin,
+    startFrom,
     sizeOffset,
     fadeIn,
     Object.keys(attributes)

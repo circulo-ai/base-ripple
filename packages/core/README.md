@@ -85,14 +85,19 @@ declare function attachBaseRipple(
 
 ### Options
 
-| Prop         | Type                     | Default     | Description                                                                                                             |
-| ------------ | ------------------------ | ----------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `origin`     | `"pointer" \| "center"`  | `pointer`   | Where the ripple begins. Pointer activation uses the press position or the center. Keyboard activation uses the center. |
-| `sizeOffset` | `number`                 | `0`         | Extra pixels added to the ripple diameter (can be negative), useful when adding blur or glow.                           |
-| `fadeIn`     | `boolean`                | `false`     | Fade the ripple in as it starts expanding.                                                                              |
-| `attributes` | `Record<string, string>` | `undefined` | Extra attributes added to each ripple `<span>`.                                                                         |
+| Prop         | Type                     | Default     | Description                                                                                   |
+| ------------ | ------------------------ | ----------- | --------------------------------------------------------------------------------------------- |
+| `origin`     | `"pointer" \| "center"`  | `pointer`   | Where the ripple ends. Use `"center"` to move from the press position toward the center.      |
+| `startFrom`  | `"pointer" \| "center"`  | `pointer`   | Where the ripple begins on a pointer press.                                                   |
+| `sizeOffset` | `number`                 | `0`         | Extra pixels added to the ripple diameter (can be negative), useful when adding blur or glow. |
+| `fadeIn`     | `boolean`                | `false`     | Fade the ripple in as it starts expanding.                                                    |
+| `attributes` | `Record<string, string>` | `undefined` | Extra attributes added to each ripple `<span>`.                                               |
 
 ## Behavior notes
+
+Set both `startFrom: "center"` and `origin: "center"` for a ripple that expands
+in place from the center. Keyboard activation always starts and ends at the
+center.
 
 - Uses pointer and keyboard interactions (Space, Enter, NumpadEnter).
 - Respects `prefers-reduced-motion` by disabling ripples and clearing existing.
