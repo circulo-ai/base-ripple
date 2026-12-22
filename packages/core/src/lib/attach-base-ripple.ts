@@ -24,8 +24,12 @@ type Dispose = () => void;
 
 type GlobalHandlers = {
   fadeAll: () => void;
-  fadeFromPointer: (event: PointerEvent) => void;
+  fadePointer: (pointerId: number) => void;
 };
+
+type InputMode = "pointer" | "touch" | "mouse";
+
+const MOUSE_POINTER_ID = -1;
 
 // endregion TYPES
 // region GLOBALS
@@ -38,6 +42,7 @@ const globalHandlersByDocument = new WeakMap<
 function registerGlobalHandlers(
   document: Document,
   handler: GlobalHandlers,
+  inputMode: InputMode,
 ): Dispose {
   const view = document.defaultView;
   if (!view) return () => {};
@@ -48,9 +53,17 @@ function registerGlobalHandlers(
     const fadeAll = () => {
       for (const listener of handlers) listener.fadeAll();
     };
-    const fadeFromPointer = (event: PointerEvent) => {
-      for (const listener of handlers) listener.fadeFromPointer(event);
+    const fadePointer = (pointerId: number) => {
+      for (const listener of handlers) listener.fadePointer(pointerId);
     };
+    const onPointerUp = (event: PointerEvent) => fadePointer(event.pointerId);
+    const onTouchEnd = (event: TouchEvent) => {
+      for (let index = 0; index < event.changedTouches.length; index += 1) {
+        const touch = event.changedTouches.item(index);
+        if (touch) fadePointer(touch.identifier);
+      }
+    };
+    const onMouseUp = () => fadePointer(MOUSE_POINTER_ID);
     const onVisibilityChange = () => {
       if (document.visibilityState === "hidden") fadeAll();
     };
@@ -58,8 +71,15 @@ function registerGlobalHandlers(
     view.addEventListener("blur", fadeAll);
     view.addEventListener("pagehide", fadeAll);
     view.addEventListener("beforeunload", fadeAll);
-    view.addEventListener("pointerup", fadeFromPointer, { passive: true });
-    view.addEventListener("pointercancel", fadeFromPointer, { passive: true });
+    if (inputMode === "pointer") {
+      view.addEventListener("pointerup", onPointerUp, { passive: true });
+      view.addEventListener("pointercancel", onPointerUp, { passive: true });
+    } else if (inputMode === "touch") {
+      view.addEventListener("touchend", onTouchEnd, { passive: true });
+      view.addEventListener("touchcancel", onTouchEnd, { passive: true });
+    } else {
+      view.addEventListener("mouseup", onMouseUp, { passive: true });
+    }
     document.addEventListener("visibilitychange", onVisibilityChange);
 
     state = {
@@ -68,8 +88,15 @@ function registerGlobalHandlers(
         view.removeEventListener("blur", fadeAll);
         view.removeEventListener("pagehide", fadeAll);
         view.removeEventListener("beforeunload", fadeAll);
-        view.removeEventListener("pointerup", fadeFromPointer);
-        view.removeEventListener("pointercancel", fadeFromPointer);
+        if (inputMode === "pointer") {
+          view.removeEventListener("pointerup", onPointerUp);
+          view.removeEventListener("pointercancel", onPointerUp);
+        } else if (inputMode === "touch") {
+          view.removeEventListener("touchend", onTouchEnd);
+          view.removeEventListener("touchcancel", onTouchEnd);
+        } else {
+          view.removeEventListener("mouseup", onMouseUp);
+        }
         document.removeEventListener("visibilitychange", onVisibilityChange);
       },
     };
@@ -101,6 +128,7 @@ export function attachBaseRipple(
 ): Dispose {
   const { ownerDocument } = container;
   const view = ownerDocument.defaultView;
+  const inputMode = getInputMode(view);
   const mediaQuery = view?.matchMedia?.(REDUCED_MOTION_QUERY);
   const ripples = new Set<HTMLSpanElement>();
   const pendingFadeCleanups = new Map<HTMLSpanElement, Dispose>();
@@ -132,17 +160,19 @@ export function attachBaseRipple(
     return { from, to: { ...destination, size: diameter + sizeOffset } };
   };
 
-  const createPointerRipple = (event: PointerEvent) => {
-    if (event.defaultPrevented) return;
-    if (event.button !== 0 || activePointerRipples.has(event.pointerId)) return;
-    if (isDisabled(container)) return;
-    if (reducedMotion) return;
+  const createRippleAt = (
+    clientX: number,
+    clientY: number,
+    pointerId: number,
+  ) => {
+    if (isDisabled(container) || reducedMotion) return;
+    if (activePointerRipples.has(pointerId)) return;
 
     const containerRect = container.getBoundingClientRect();
     const rippleKeyframes = createRippleKeyframes(
       containerRect,
-      event.clientX - containerRect.x,
-      event.clientY - containerRect.y,
+      clientX - containerRect.x,
+      clientY - containerRect.y,
     );
 
     const ripple = createRipple(ownerDocument, {
@@ -153,8 +183,28 @@ export function attachBaseRipple(
     if (!ripple) return;
 
     ripples.add(ripple);
-    activePointerRipples.set(event.pointerId, ripple);
+    activePointerRipples.set(pointerId, ripple);
     container.appendChild(ripple);
+  };
+
+  const createPointerRipple = (event: PointerEvent) => {
+    if (event.defaultPrevented) return;
+    if (event.button !== 0) return;
+    createRippleAt(event.clientX, event.clientY, event.pointerId);
+  };
+
+  const createTouchRipples = (event: TouchEvent) => {
+    if (event.defaultPrevented) return;
+
+    for (let index = 0; index < event.changedTouches.length; index += 1) {
+      const touch = event.changedTouches.item(index);
+      if (touch) createRippleAt(touch.clientX, touch.clientY, touch.identifier);
+    }
+  };
+
+  const createMouseRipple = (event: MouseEvent) => {
+    if (event.defaultPrevented || event.button !== 0) return;
+    createRippleAt(event.clientX, event.clientY, MOUSE_POINTER_ID);
   };
 
   const createKeyRipple = (event: KeyboardEvent) => {
@@ -241,12 +291,16 @@ export function attachBaseRipple(
     });
   };
 
-  const fadeActivePointerRipple = (event: PointerEvent) => {
-    const rippleToFade = activePointerRipples.get(event.pointerId);
+  const fadeActivePointerRipple = (pointerId: number) => {
+    const rippleToFade = activePointerRipples.get(pointerId);
     if (!rippleToFade) return;
     fadeRipple(rippleToFade);
-    activePointerRipples.delete(event.pointerId);
+    activePointerRipples.delete(pointerId);
   };
+
+  const fadeActivePointerEvent = (event: PointerEvent) =>
+    fadeActivePointerRipple(event.pointerId);
+  const fadeActiveMouseRipple = () => fadeActivePointerRipple(MOUSE_POINTER_ID);
 
   const fadeActiveKeyRipple = (event: KeyboardEvent) => {
     const rippleToFade = activeKeyRipples.get(event.code);
@@ -277,17 +331,33 @@ export function attachBaseRipple(
     activeKeyRipples.clear();
   };
 
-  const addPointerDownListener = () => {
+  const addInputDownListener = () => {
     if (pointerDownInstalled) return;
-    container.addEventListener("pointerdown", createPointerRipple, {
-      passive: true,
-    });
+    if (inputMode === "pointer") {
+      container.addEventListener("pointerdown", createPointerRipple, {
+        passive: true,
+      });
+    } else if (inputMode === "touch") {
+      container.addEventListener("touchstart", createTouchRipples, {
+        passive: true,
+      });
+    } else {
+      container.addEventListener("mousedown", createMouseRipple, {
+        passive: true,
+      });
+    }
     pointerDownInstalled = true;
   };
 
-  const removePointerDownListener = () => {
+  const removeInputDownListener = () => {
     if (!pointerDownInstalled) return;
-    container.removeEventListener("pointerdown", createPointerRipple);
+    if (inputMode === "pointer") {
+      container.removeEventListener("pointerdown", createPointerRipple);
+    } else if (inputMode === "touch") {
+      container.removeEventListener("touchstart", createTouchRipples);
+    } else {
+      container.removeEventListener("mousedown", createMouseRipple);
+    }
     pointerDownInstalled = false;
   };
 
@@ -297,10 +367,10 @@ export function attachBaseRipple(
       if (reducedMotion === nextReducedMotion) return;
       reducedMotion = nextReducedMotion;
       if (reducedMotion) {
-        removePointerDownListener();
+        removeInputDownListener();
         removeAllRipples();
       } else {
-        addPointerDownListener();
+        addInputDownListener();
       }
     },
   );
@@ -320,28 +390,37 @@ export function attachBaseRipple(
     fadeAllActiveKeyRipples();
   };
 
-  if (!reducedMotion) addPointerDownListener();
+  if (!reducedMotion) addInputDownListener();
   container.addEventListener("keyup", keyUpHandler);
   container.addEventListener("keydown", createKeyRipple);
   container.addEventListener("focusout", focusOutHandler);
   container.addEventListener("contextmenu", fadeAllActiveRipples);
-  container.addEventListener("pointerleave", fadeActivePointerRipple, {
-    passive: true,
-  });
+  if (inputMode === "pointer") {
+    container.addEventListener("pointerleave", fadeActivePointerEvent, {
+      passive: true,
+    });
+  } else if (inputMode === "mouse") {
+    container.addEventListener("mouseleave", fadeActiveMouseRipple);
+  }
 
-  const unregisterGlobalHandlers = registerGlobalHandlers(ownerDocument, {
-    fadeAll: fadeAllActiveRipples,
-    fadeFromPointer: fadeActivePointerRipple,
-  });
+  const unregisterGlobalHandlers = registerGlobalHandlers(
+    ownerDocument,
+    {
+      fadeAll: fadeAllActiveRipples,
+      fadePointer: fadeActivePointerRipple,
+    },
+    inputMode,
+  );
 
   return () => {
     unsubscribeReducedMotion();
-    removePointerDownListener();
+    removeInputDownListener();
     container.removeEventListener("keyup", keyUpHandler);
     container.removeEventListener("keydown", createKeyRipple);
     container.removeEventListener("focusout", focusOutHandler);
     container.removeEventListener("contextmenu", fadeAllActiveRipples);
-    container.removeEventListener("pointerleave", fadeActivePointerRipple);
+    container.removeEventListener("pointerleave", fadeActivePointerEvent);
+    container.removeEventListener("mouseleave", fadeActiveMouseRipple);
     unregisterGlobalHandlers();
     removeAllRipples();
   };
@@ -487,6 +566,13 @@ function rectBoundingCircleDiameterFromPoint(
   const dy = Math.max(y, height - y);
 
   return 2 * Math.sqrt(dx * dx + dy * dy);
+}
+
+function getInputMode(view: (Window & typeof globalThis) | null): InputMode {
+  if (view && typeof view.PointerEvent === "function") return "pointer";
+  if (view && ("ontouchstart" in view || view.navigator.maxTouchPoints > 0))
+    return "touch";
+  return "mouse";
 }
 
 // endregion OTHER UTILITIES

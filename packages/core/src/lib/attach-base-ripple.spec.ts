@@ -104,6 +104,49 @@ describe("base-ripple/core", () => {
     expect(button.querySelector(".base-ripple")).toBeNull();
   });
 
+  it("uses touch events when Pointer Events are unavailable", () => {
+    const restoreInputMode = forceInputMode("touch");
+    const button = setup();
+    disposers.push(restoreInputMode);
+
+    button.dispatchEvent(
+      createTouchEvent("touchstart", [
+        { identifier: 4, clientX: 20, clientY: 30 },
+      ]),
+    );
+
+    const ripple = button.querySelector<HTMLElement>(".base-ripple");
+    expect(ripple).not.toBeNull();
+    expect(
+      ripple?.style.getPropertyValue("--base-ripple-keyframes-from-x"),
+    ).toBe("10px");
+
+    window.dispatchEvent(
+      createTouchEvent("touchend", [
+        { identifier: 4, clientX: 20, clientY: 30 },
+      ]),
+    );
+    expect(button.querySelector(".base-ripple")).toBeNull();
+  });
+
+  it("uses mouse events when Pointer Events and touch input are unavailable", () => {
+    const restoreInputMode = forceInputMode("mouse");
+    const button = setup();
+    disposers.push(restoreInputMode);
+    button.dispatchEvent(
+      new MouseEvent("mousedown", {
+        button: 0,
+        clientX: 20,
+        clientY: 30,
+        bubbles: true,
+      }),
+    );
+    expect(button.querySelector(".base-ripple")).not.toBeNull();
+
+    window.dispatchEvent(new MouseEvent("mouseup", { bubbles: true }));
+    expect(button.querySelector(".base-ripple")).toBeNull();
+  });
+
   it("releases a ripple in an iframe through that document's own window", () => {
     const iframe = document.createElement("iframe");
     document.body.append(iframe);
@@ -229,4 +272,62 @@ function pointerDown(button: HTMLElement, mouseButton = 0) {
       bubbles: true,
     }),
   );
+}
+
+function forceInputMode(inputMode: "touch" | "mouse") {
+  const view = window;
+  const pointerDescriptor = Object.getOwnPropertyDescriptor(
+    view,
+    "PointerEvent",
+  );
+  const touchDescriptor = Object.getOwnPropertyDescriptor(view, "ontouchstart");
+  const maxTouchPointsDescriptor = Object.getOwnPropertyDescriptor(
+    view.navigator,
+    "maxTouchPoints",
+  );
+
+  Object.defineProperty(view, "PointerEvent", {
+    configurable: true,
+    value: undefined,
+  });
+  if (inputMode === "touch") {
+    Object.defineProperty(view, "ontouchstart", {
+      configurable: true,
+      value: null,
+    });
+  } else {
+    Reflect.deleteProperty(view, "ontouchstart");
+    Object.defineProperty(view.navigator, "maxTouchPoints", {
+      configurable: true,
+      value: 0,
+    });
+  }
+
+  return () => {
+    if (pointerDescriptor)
+      Object.defineProperty(view, "PointerEvent", pointerDescriptor);
+    else Reflect.deleteProperty(view, "PointerEvent");
+    if (touchDescriptor)
+      Object.defineProperty(view, "ontouchstart", touchDescriptor);
+    else Reflect.deleteProperty(view, "ontouchstart");
+    if (maxTouchPointsDescriptor)
+      Object.defineProperty(
+        view.navigator,
+        "maxTouchPoints",
+        maxTouchPointsDescriptor,
+      );
+    else Reflect.deleteProperty(view.navigator, "maxTouchPoints");
+  };
+}
+
+function createTouchEvent(
+  type: "touchstart" | "touchend",
+  changedTouches: Array<Pick<Touch, "identifier" | "clientX" | "clientY">>,
+) {
+  const touchList = Object.assign(changedTouches, {
+    item: (index: number) => changedTouches[index] ?? null,
+  }) as unknown as TouchList;
+  const event = new Event(type, { bubbles: true });
+  Object.defineProperty(event, "changedTouches", { value: touchList });
+  return event;
 }

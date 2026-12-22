@@ -7,5 +7,12 @@
     "next": "~16.5.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
-  }
+  },
+  "browserslist": [
+    "chrome 111",
+    "edge 111",
+    "firefox 111",
+    "safari 16.4",
+    "ios_saf 15.8"
+  ]
 }
