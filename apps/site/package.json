@@ -1,6 +1,6 @@
 {
   "name": "@base-ripple/site",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "dependencies": {
     "@base-ripple/react": "workspace:*",

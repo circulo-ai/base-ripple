@@ -1,3 +1,14 @@
+## 1.2.1 (2026-12-22)
+
+### 🚀 Features
+
+- update BaseRippleExample to use startFrom option for ripple effect ([8a05bb8](https://github.com/circulo-ai/base-ripple/commit/8a05bb8))
+- enhance input handling for base ripple with touch and mouse events ([14fb0c6](https://github.com/circulo-ai/base-ripple/commit/14fb0c6))
+
+### ❤️ Thank You
+
+- Arshaan @arshaan-abh
+
 ## 1.2.0 (2026-12-19)
 
 ### 🚀 Features
