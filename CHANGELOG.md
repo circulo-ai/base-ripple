@@ -1,3 +1,13 @@
+## 1.2.2 (2026-12-24)
+
+### 📚 Documentation
+
+- document ESM, tree shaking, SSR compatibility, and expanded package keywords ([6f42a3f](https://github.com/circulo-ai/base-ripple/commit/6f42a3f))
+
+### ❤️ Thank You
+
+- Arshaan @arshaan-abh
+
 ## 1.2.1 (2026-12-22)
 
 ### 🚀 Features
