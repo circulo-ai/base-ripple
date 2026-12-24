@@ -17,7 +17,10 @@
     "dom",
     "accessibility",
     "typescript",
-    "vanilla-js"
+    "vanilla-js",
+    "browser",
+    "tree-shaking",
+    "esm"
   ],
   "type": "module",
   "main": "./dist/index.js",

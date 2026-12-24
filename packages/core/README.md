@@ -53,6 +53,13 @@ generated span and `.base-ripple-fade-in` when `fadeIn` is enabled. Use the
 [default stylesheet](https://github.com/circulo-ai/base-ripple/blob/main/packages/core/src/styles.css)
 as a starting point for custom styles.
 
+## ESM and tree shaking
+
+This package ships as ESM, so production bundlers can tree-shake unused
+JavaScript exports. The stylesheet is marked as a side effect; keep its import
+so the ripple styles remain in the bundle. Call the DOM API only in the browser,
+after the target element exists.
+
 ### Fade-out and cleanup
 
 Core sets the ripple's opacity to zero when the interaction ends. If an opacity

@@ -38,6 +38,17 @@ generated `.base-ripple` spans to adjust color, timing, or starting size. The
 [Core styling guide](https://github.com/circulo-ai/base-ripple/blob/main/packages/core/README.md#styles)
 has the CSS hooks and examples.
 
+## ESM, tree shaking, and SSR
+
+This package ships as ESM, so production bundlers can tree-shake unused
+JavaScript exports. The stylesheet is marked as a side effect; keep its import
+so the ripple styles remain in the bundle.
+
+`BaseRipple` is SSR-compatible: the host element can render on the server, and
+the ripple listeners attach after client hydration. In the Next.js App Router,
+`BaseRipple` is a Client Component that hydrates normally inside a server-rendered
+page.
+
 ### Fade-out and cleanup
 
 Core removes the ripple when its opacity transition finishes or is canceled.

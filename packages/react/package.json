@@ -17,7 +17,13 @@
     "accessibility",
     "typescript",
     "react",
-    "react-component"
+    "react-component",
+    "react-dom",
+    "ssr",
+    "server-side-rendering",
+    "nextjs",
+    "tree-shaking",
+    "esm"
   ],
   "type": "module",
   "main": "./dist/index.js",
